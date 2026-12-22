@@ -51,6 +51,14 @@ class Settings(BaseSettings):
     mcp_mode: TransportMode = TransportMode.STDIO
     mcp_host: str = "127.0.0.1"
     mcp_port: Annotated[int, Field(gt=0, lt=65536)] = 8765
+    mcp_auth_token: SecretStr = Field(
+        default=SecretStr(""),
+        description="Bearer token clients must send; required in HTTP mode.",
+    )
+    mcp_allowed_hosts: str = Field(
+        default="",
+        description="Comma-separated ``host[:port]`` allowlist for the Host header (HTTP only).",
+    )
 
     token_file: Path | None = Field(
         default=None,
@@ -71,6 +79,10 @@ class Settings(BaseSettings):
         pydantic-settings' env-driven instantiation lives in exactly one place.
         """
         return cls()  # type: ignore[call-arg]
+
+    @property
+    def allowed_hosts(self) -> tuple[str, ...]:
+        return tuple(h.strip() for h in self.mcp_allowed_hosts.split(",") if h.strip())
 
     @property
     def country_code(self) -> str:

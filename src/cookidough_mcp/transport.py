@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 from .config import Settings, TransportMode
+from .http_server import build_http_app, serve
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -24,14 +25,18 @@ class StdioTransport:
 
 
 class HttpTransport:
-    """Streamable HTTP transport for remote MCP clients."""
+    """Streamable HTTP transport for remote MCP clients (bearer token required)."""
 
-    def __init__(self, host: str, port: int) -> None:
+    def __init__(
+        self, host: str, port: int, auth_token: str, allowed_hosts: tuple[str, ...] = ()
+    ) -> None:
         self.host = host
         self.port = port
+        self._auth_token = auth_token
+        self.allowed_hosts = allowed_hosts
 
     def run(self, mcp: MCPServer) -> None:
-        mcp.run(transport="streamable-http", host=self.host, port=self.port)
+        serve(build_http_app(mcp, self._auth_token, self.allowed_hosts), self.host, self.port)
 
 
 def transport_from_settings(settings: Settings) -> Transport:
@@ -40,4 +45,9 @@ def transport_from_settings(settings: Settings) -> Transport:
         case TransportMode.STDIO:
             return StdioTransport()
         case TransportMode.HTTP:
-            return HttpTransport(settings.mcp_host, settings.mcp_port)
+            return HttpTransport(
+                settings.mcp_host,
+                settings.mcp_port,
+                settings.mcp_auth_token.get_secret_value(),
+                settings.allowed_hosts,
+            )

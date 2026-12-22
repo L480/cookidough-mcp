@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-import pytest
 from pydantic import SecretStr
 
 from cookidough_mcp.config import Settings, TransportMode
@@ -37,19 +36,7 @@ def test_transport_factory_returns_http_with_settings() -> None:
     assert transport.port == 12345
 
 
-@pytest.mark.parametrize(
-    ("transport", "expected_kwargs"),
-    [
-        (StdioTransport(), {"transport": "stdio"}),
-        (
-            HttpTransport(host="127.0.0.1", port=9000),
-            {"transport": "streamable-http", "host": "127.0.0.1", "port": 9000},
-        ),
-    ],
-)
-def test_transport_invokes_mcp_server_with_correct_kind(
-    transport: StdioTransport | HttpTransport, expected_kwargs: dict[str, object]
-) -> None:
+def test_stdio_transport_runs_the_server() -> None:
     mcp = MagicMock()
-    transport.run(mcp)
-    mcp.run.assert_called_once_with(**expected_kwargs)
+    StdioTransport().run(mcp)
+    mcp.run.assert_called_once_with(transport="stdio")
