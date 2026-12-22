@@ -1,3 +1,22 @@
+# Fork notes (L480/cookidough-mcp)
+
+This fork of [Poket-Jony/cookidough-mcp](https://github.com/Poket-Jony/cookidough-mcp) adds:
+
+- **Bearer-token auth and a `Host` allowlist** for the HTTP transport, for running behind an MCP portal.
+- **No host access over HTTP:** `import_web_recipe` and `set_custom_recipe_image` fetch arbitrary URLs or read local files, so HTTP mode does not offer them. stdio still has all tools.
+- **Docker image** `ghcr.io/l480/cookidough-mcp` (amd64 + arm64, non-root, read-only friendly, cosign-signed).
+
+```bash
+docker run -d --read-only --cap-drop=ALL --security-opt no-new-privileges \
+  -e COOKIDOUGH_MCP_AUTH_TOKEN="$(openssl rand -hex 32)" \
+  -e COOKIDOUGH_EMAIL=you@example.com -e COOKIDOUGH_PASSWORD=... \
+  -p 127.0.0.1:8765:8765 ghcr.io/l480/cookidough-mcp:latest
+```
+
+MCP endpoint: `POST /mcp` with `Authorization: Bearer <token>`. Liveness: `GET /healthz`. See [SECURITY.md](./SECURITY.md) before exposing it. All settings: [Configuration](#configuration).
+
+---
+
 # Cookidough MCP Server
 
 [![CI](https://github.com/Poket-Jony/cookidough-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Poket-Jony/cookidough-mcp/actions/workflows/ci.yml)
@@ -248,6 +267,8 @@ The server is configured purely via environment variables (see
 | `COOKIDOUGH_MCP_MODE`    | no       | `stdio`     | Transport: `stdio` or `http`                                                                                      |
 | `COOKIDOUGH_MCP_HOST`    | no       | `127.0.0.1` | Bind host (HTTP only)                                                                                             |
 | `COOKIDOUGH_MCP_PORT`    | no       | `8765`      | Bind port (HTTP only)                                                                                             |
+| `COOKIDOUGH_MCP_AUTH_TOKEN` | HTTP | -        | Bearer token clients must send, at least 32 characters (HTTP only)                                              |
+| `COOKIDOUGH_MCP_ALLOWED_HOSTS` | no | loopback  | Comma-separated `host[:port]` allowlist for the `Host` header (HTTP only)                                        |
 | `COOKIDOUGH_QUALITY_BAR` | no       | `70`        | Minimum recipe quality score (0-100) for custom uploads                                                           |
 | `COOKIDOUGH_TOKEN_FILE`  | no       | -           | Optional path for persisting the OAuth2 tokens across restarts (skips the login while the refresh token is valid) |
 
@@ -599,11 +620,13 @@ For remote clients or web-based MCP integrations:
 COOKIDOUGH_MCP_MODE=http \
 COOKIDOUGH_MCP_HOST=0.0.0.0 \
 COOKIDOUGH_MCP_PORT=8765 \
+COOKIDOUGH_MCP_AUTH_TOKEN="$(openssl rand -hex 32)" \
+COOKIDOUGH_MCP_ALLOWED_HOSTS=cookidough.example:8765 \
 ./run.sh
 ```
 
-The server then speaks the MCP streamable-HTTP protocol on the configured
-host/port.
+The server then speaks the MCP streamable-HTTP protocol at `/mcp` on the
+configured host/port. See the fork notes at the top for auth and disabled tools.
 
 ## Development
 
