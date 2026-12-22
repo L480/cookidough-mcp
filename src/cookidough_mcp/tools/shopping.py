@@ -20,13 +20,17 @@ if TYPE_CHECKING:
 
 def register(mcp: MCPServer) -> None:
     @mcp.tool()
-    async def get_shopping_list(ctx: ToolContext) -> ShoppingList:
-        """Return all items on the user's shopping list, grouped by source.
+    async def get_shopping_list(ctx: ToolContext, include_checked: bool = False) -> ShoppingList:
+        """Return the open items on the user's shopping list, grouped by source.
+
+        Checked-off items are only counted (``hidden_checked_items``); pass
+        ``include_checked=true`` to list them too, which can be thousands.
 
         Also lists the ``recipes`` whose ingredients are currently on the
         list (with their IDs, usable for ``remove_recipes_from_shopping_list``).
         """
-        return await get_context(ctx).session.get_shopping_list()
+        shopping_list = await get_context(ctx).session.get_shopping_list()
+        return shopping_list if include_checked else shopping_list.without_checked()
 
     @mcp.tool()
     async def add_recipes_to_shopping_list(
