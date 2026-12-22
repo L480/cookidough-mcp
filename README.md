@@ -4,6 +4,7 @@ This fork of [Poket-Jony/cookidough-mcp](https://github.com/Poket-Jony/cookidoug
 
 - **Bearer-token auth and a `Host` allowlist** for the HTTP transport, for running behind an MCP portal.
 - **No host access over HTTP:** `import_web_recipe` and `set_custom_recipe_image` fetch arbitrary URLs or read local files, so HTTP mode does not offer them. stdio still has all tools.
+- **Short shopping list:** `get_shopping_list` leaves out checked-off items by default (Cookidoo keeps thousands of them).
 - **Docker image** `ghcr.io/l480/cookidough-mcp` (amd64 + arm64, non-root, read-only friendly, cosign-signed).
 
 ```bash
@@ -362,7 +363,7 @@ credentials are never sent there.
 
 | Tool                                       | Purpose                                                                                                                                                         |
 |--------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `get_shopping_list`                        | Return all items grouped by source (recipe / additional), plus the recipes currently on the list                                                                |
+| `get_shopping_list`                        | Return the open items grouped by source (recipe / additional), plus the recipes currently on the list; `include_checked=true` adds checked-off items                                                                |
 | `add_recipes_to_shopping_list`             | Add all ingredients of one or more recipes — or, with `from_date`/`to_date`, of every recipe planned in that calendar range (max 4 weeks, incl. custom recipes) |
 | `remove_recipes_from_shopping_list`        | Remove ingredients of given recipes                                                                                                                             |
 | `add_custom_recipes_to_shopping_list`      | Add all ingredients of one or more **custom** recipes                                                                                                           |

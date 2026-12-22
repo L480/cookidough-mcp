@@ -26,8 +26,8 @@ def register(mcp: MCPServer, app: AppContext) -> None:
 
     @mcp.resource("cookidough://shopping-list", mime_type="application/json")
     async def shopping_list() -> str:
-        """The current shopping list: items grouped by source, plus the recipes on it."""
-        result = await app.session.get_shopping_list()
+        """The open shopping list items grouped by source, plus the recipes on the list."""
+        result = (await app.session.get_shopping_list()).without_checked()
         return result.model_dump_json(indent=2)
 
     @mcp.resource("cookidough://calendar/current-week", mime_type="application/json")

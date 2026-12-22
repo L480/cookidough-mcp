@@ -234,6 +234,22 @@ class ShoppingList(_Model):
     ingredient_items: list[ShoppingListItem] = Field(default_factory=list)
     additional_items: list[ShoppingListItem] = Field(default_factory=list)
     recipes: list[ShoppingListRecipe] = Field(default_factory=list)
+    hidden_checked_items: int = Field(
+        default=0, ge=0, description="Checked-off items left out of this response."
+    )
+
+    def without_checked(self) -> Self:
+        """Copy without checked-off items; Cookidoo keeps those forever."""
+        ingredients = [item for item in self.ingredient_items if not item.is_owned]
+        additional = [item for item in self.additional_items if not item.is_owned]
+        total = len(self.ingredient_items) + len(self.additional_items)
+        return self.model_copy(
+            update={
+                "ingredient_items": ingredients,
+                "additional_items": additional,
+                "hidden_checked_items": total - len(ingredients) - len(additional),
+            }
+        )
 
 
 class CalendarShoppingSummary(_Model):
