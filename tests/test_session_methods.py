@@ -9,7 +9,9 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from cookidoo_api import CookidooLocalizationConfig
 from cookidoo_api.exceptions import CookidooRequestException
+from cookidoo_api.helpers import cookidoo_custom_recipe_from_json
 
 from cookidough_mcp.errors import (
     AuthenticationError,
@@ -362,6 +364,37 @@ async def test_get_custom_recipe_details_renders_steps_as_plain_text(
     details = await session.get_custom_recipe_details("cr1")
 
     assert details.instructions == ["Zucker zugeben, Anbraten und umfüllen."]
+
+
+async def test_get_custom_recipe_details_handles_structured_steps(
+    patched_session: tuple[CookidoughSession, Any],
+) -> None:
+    session, fake = patched_session
+    fake.get_custom_recipe = AsyncMock(
+        return_value=cookidoo_custom_recipe_from_json(
+            {
+                "recipeId": "cr1",
+                "recipeContent": {
+                    "name": "Spargelsalat",
+                    "recipeIngredient": [{"type": "INGREDIENT", "text": "10 g Zucker"}],
+                    "recipeInstructions": [
+                        "Zucker zugeben.",
+                        {
+                            "type": "STEP",
+                            "text": "Anbraten \ue026 und umfüllen.",
+                            "annotations": [],
+                        },
+                    ],
+                },
+            },
+            CookidooLocalizationConfig(),
+        )
+    )
+
+    details = await session.get_custom_recipe_details("cr1")
+
+    assert details.ingredients == ["10 g Zucker"]
+    assert details.instructions == ["Zucker zugeben.", "Anbraten und umfüllen."]
 
 
 async def test_get_custom_recipe_details_not_found(

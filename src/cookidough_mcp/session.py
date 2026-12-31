@@ -1678,7 +1678,10 @@ def _custom_recipe_to_dto(recipe: Any, language: str) -> CustomRecipeDetails:
         total_time_seconds=recipe.total_time,
         tools=list(recipe.tools),
         ingredients=list(recipe.ingredients),
-        instructions=[plain_step_text(text, language) for text in recipe.instructions],
+        instructions=[
+            plain_step_text(step if isinstance(step, str) else step.text, language)
+            for step in recipe.instructions
+        ],
         thumbnail=recipe.thumbnail,
         image=recipe.image,
     )
